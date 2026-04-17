@@ -1,0 +1,45 @@
+:root {
+  --flexible-width: clamp(375px, 320px + (100vw - 375px) * 0.505, 1100px);
+  --h1-font-size: clamp(1.0625rem, 1.7104rem + 1.5023vw, 4.0625rem);
+  --h2-font-size: clamp(1.0625rem, 0.6549rem + 1.7391vw, 3.4375rem);
+  --main-font-family: 'Inter-Variable';
+  --accent-font-family: 'PressStart-2P';
+  --bg-image:
+    linear-gradient(to right, #d3d3d3 2px, transparent 2px),
+    linear-gradient(to bottom, #d3d3d3 2px, transparent 2px),
+    linear-gradient(to bottom, #e7e7e7 0%, #1a1a1a 100%);
+  --prompt-margin: clamp(50px, 12.5%, 150px);
+
+  --bg-color: #fff;
+  --main-text-color: #000;
+  --accent-color: #000;
+  --status-working: #2196F3;
+  --status-done: #4CAF50;
+  --status-error: #F44336;
+  --status-idle: #9E9E9E;
+  --edge-glow: #ff00ff;
+  --edge-shadow: #000;
+  --btn-disabled-bg: #e2e2e2;
+
+  --shimmer-gradient: linear-gradient(
+    to right,
+    #2196f3 0%,
+    #00bcd4 20%,
+    #4caf50 40%,
+    #2196f3 60%,
+    #00bcd4 80%,
+    #4caf50 100%
+  );
+  
+  --progress-gradient: linear-gradient(
+    to right,
+    #ff0000 0%,
+    #ff3300 20%,
+    #ff9900 40%,
+    #d9ff00 60%,
+    #bbff00 80%,
+    #00ff00 100%
+  );
+  
+  --avatar-fallback-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}

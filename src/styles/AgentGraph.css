@@ -1,0 +1,75 @@
+@keyframes opacity {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes growAndFade {
+  0% {
+    stroke-dasharray: 0 10;
+    stroke-dashoffset: 0;
+    opacity: 0;
+    stroke-width: 2;
+  }
+  20% {
+    opacity: 1;
+    stroke-width: 8;
+  }
+  50% {
+    stroke-width: 7;
+  }
+  80% {
+    opacity: 1;
+    stroke-width: 8;
+  }
+  100% {
+    stroke-dasharray: 0 10;
+    stroke-dashoffset: -10;
+    opacity: 0;
+    stroke-width: 2;
+  }
+}
+
+@keyframes activePulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    filter: drop-shadow(0 0 3px var(--edge-glow));
+  }
+  50% {
+    opacity: 1;
+    filter: drop-shadow(0 0 8px var(--edge-shadow)) drop-shadow(0 0 20px var(--edge-glow));
+  }
+}
+
+.agent-graph {
+  position: relative;
+  margin-block-start: 5%;
+  min-block-size: 400px;
+}
+
+.agent-graph__edges-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.agent-graph__edge--animated {
+  animation:
+    growAndFade 2s cubic-bezier(0.4, 0, 0.2, 1) forwards,
+    activePulse 2s ease-in-out infinite;
+  stroke-linecap: round;
+}
+
+.agent-graph__edge--active {
+  stroke-dasharray: 1000 0;
+  filter: drop-shadow(0 0 5px var(--edge-glow));
+  animation: activePulse 2s ease-in-out infinite;
+}
