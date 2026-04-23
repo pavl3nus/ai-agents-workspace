@@ -5,7 +5,7 @@ import type {
   PipelineResult,
   TaskData,
 } from "./agents";
-import { delay, simulateProgress } from "./pipelineUtils";
+import { buildResult, delay, simulateProgress } from "./pipelineUtils";
 
 export interface PipelineDependencies {
   updateNode: (id: AgentId, updates: Partial<AgentNode>) => void;
@@ -78,7 +78,7 @@ export class AgentPipeline {
     context.path.push(this.deps.getName(currentAgent));
     this.addContribution("synthesizer", context);
 
-    return this.buildResult(context);
+    return buildResult(context);
   }
 
   private async runAgent(id: AgentId): Promise<void> {
@@ -127,23 +127,5 @@ export class AgentPipeline {
     await Promise.all(fromIds.map((id) => this.animateEdge(id, to)));
   }
 
-  private buildResult(context: PipelineContext): PipelineResult {
-    const pathStr = context.path.join(" → ");
-    const contributionsStr = context.contributions.map(
-      (c) => `${this.deps.getName(c.agent)}: ${c.text}`,
-    );
-
-    const summary = context.wasParallel
-      ? "Complex work with parallels."
-      : context.path.length > 4
-        ? "Deep searching with validation."
-        : "Fast work.";
-
-    return {
-      summary: summary,
-      text: context.prompt,
-      path: pathStr,
-      contributions: contributionsStr,
-    };
-  }
+  
 }

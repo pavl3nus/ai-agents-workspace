@@ -3,7 +3,6 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import {
   INITIAL_NODES,
   INITIAL_EDGES,
-  EDGE_MESSAGES,
 } from "../agents/agentsConfig";
 import { AgentPipeline } from "../agents/agentPipeline";
 import type { PipelineResult as PipelineResultType } from "../agents/agents";
@@ -15,6 +14,7 @@ import { PipelineResult } from "../components/PipelineResult";
 import { useCardPositions } from "../hooks/useCardPositions";
 import type { AgentNode, AgentEdge, TaskData } from "../agents/agents";
 import "../styles/AgentsPage.css";
+import { getContribution, getName } from "../agents/pipelineUtils";
 
 export default function AgentsPage() {
   const location = useLocation();
@@ -69,22 +69,7 @@ export default function AgentsPage() {
     },
     [],
   );
-
-  const getContribution = useCallback((from: string, to?: string): string => {
-    if (to) {
-      const edgeId = `e-${from}-${to}`;
-      if (EDGE_MESSAGES[edgeId]) {
-        return EDGE_MESSAGES[edgeId];
-      }
-    }
-    return "Task completed";
-  }, []);
-
-  const getName = useCallback((id: string): string => {
-    const node = INITIAL_NODES.find((n) => n.id === id);
-    return node?.name || id;
-  }, []);
-
+  
   const depsRef = useRef({
     updateNode,
     animateTransfer,
