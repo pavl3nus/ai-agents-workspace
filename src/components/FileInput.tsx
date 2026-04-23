@@ -40,7 +40,6 @@ export default function FileInput({
       </button>
       <input
         type="file"
-        accept=".jpg, .jpeg, .png"
         className="file-input__hidden"
         ref={fileInputRef}
         onChange={handleFileChange}

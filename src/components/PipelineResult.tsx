@@ -5,31 +5,53 @@ import "../styles/button.css";
 interface PipelineResultProps {
   text?: string;
   image?: string;
+  path?: string;
+  contributions?: string[];
+  summary?: string;
 }
 
-export function PipelineResult({ text, image }: PipelineResultProps) {
+export function PipelineResult({
+  text,
+  path,
+  contributions,
+  summary,
+}: PipelineResultProps) {
   const navigate = useNavigate();
 
-  if (!text && !image) return null;
+  const hasContent = text || path || contributions?.length;
+  if (!hasContent) return null;
 
   return (
     <div className="pipeline-result">
-      {text && (
+      {summary && (
         <div className="pipeline-result__text">
-          <h3 className="pipeline-result__title">Processed Text:</h3>
-          <p>{text}</p>
+          <h3 className="pipeline-result__title">Result</h3>
+          <p className="pipeline-result__content">{summary}</p>
+          <p className="pipeline-result__content">{text}</p>
         </div>
       )}
-      {image && (
-        <div className="pipeline-result__image">
-          <h3 className="pipeline-result__title">Processed Image:</h3>
-          <img src={image} alt="Processed" style={{ maxWidth: "20vw" }} />
+
+      {path && (
+        <div className="pipeline-result__path">
+          <h3 className="pipeline-result__title">Path</h3>
+          <p className="pipeline-result__content">{path}</p>
         </div>
       )}
-      <button
-        className="btn"
-        onClick={() => navigate("/")}
-      >
+
+      {contributions && (
+        <div className="pipeline-result__contributions">
+          <h3 className="pipeline-result__title">Agents work</h3>
+          <ul className="pipeline-result__contributors-list">
+            {contributions.map((el, index) => (
+              <li key={index} className="pipeline-result__contributors-item">
+                {el}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      <button className="btn" onClick={() => navigate("/")}>
         <span className="btn__text">Home</span>
       </button>
     </div>

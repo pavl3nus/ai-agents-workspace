@@ -1,15 +1,13 @@
 import { motion } from "framer-motion";
 import type { AgentNode } from "../agents/agents";
-import type { CSSProperties } from "react";
 import { useState } from "react";
 import "../styles/AgentCard.css";
 
 interface AgentCardProps {
   node: AgentNode;
-  style?: CSSProperties;
 }
 
-export function AgentCard({ node, style }: AgentCardProps) {
+export function AgentCard({ node }: AgentCardProps) {
   const [avatarError, setAvatarError] = useState(false);
 
   const getStatusColor = (status: AgentNode["status"]) => {
@@ -36,7 +34,7 @@ export function AgentCard({ node, style }: AgentCardProps) {
   };
 
   return (
-    <aside className="agent-card" style={style}>
+    <aside className="agent-card">
       <div className="agent-card__header">
         <h3 className="agent-card__title">{node.name}</h3>
         <span className="agent-card__role">{node.role}</span>
@@ -62,7 +60,6 @@ export function AgentCard({ node, style }: AgentCardProps) {
           style={{
             color: node.status !== "working" ? getStatusColor(node.status) : undefined,
             display: "inline-block",
-            fontSize: "1.2rem",
           }}
         >
           {node.status}

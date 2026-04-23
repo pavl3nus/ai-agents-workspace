@@ -1,132 +1,149 @@
-import type { AgentNode } from "./agents";
-import { TextProcessor } from "./textProcessor";
-import { ImageProcessor } from "./imageProcessor";
+import type {
+  AgentId,
+  AgentNode,
+  PipelineContext,
+  PipelineResult,
+  TaskData,
+} from "./agents";
 import { delay, simulateProgress } from "./pipelineUtils";
 
-export interface PipelineContext {
-  prompt?: string;
-  file?: File;
-}
-
-export interface PipelineResult {
-  text?: string;
-  image?: string;
-}
-
 export interface PipelineDependencies {
-  updateNode: (id: string, updates: Partial<AgentNode>) => void;
+  updateNode: (id: AgentId, updates: Partial<AgentNode>) => void;
   animateTransfer: (edgeId: string, duration?: number) => Promise<void>;
-  onProgress: (id: string, progress: number) => void;
+  onProgress: (id: AgentId, progress: number) => void;
+  decide: (currentAgentId: AgentId, context: PipelineContext) => AgentId[];
+  getContribution: (from: AgentId, to?: AgentId) => string;
+  getName: (id: AgentId) => string;
 }
 
 export class AgentPipeline {
-  private textProcessor: TextProcessor;
-  private imageProcessor: ImageProcessor;
-  private deps: PipelineDependencies;
+  deps: PipelineDependencies;
 
   constructor(deps: PipelineDependencies) {
     this.deps = deps;
-    this.textProcessor = new TextProcessor(deps.updateNode, deps.onProgress);
-    this.imageProcessor = new ImageProcessor(deps.updateNode, deps.onProgress);
   }
 
-  async execute({ prompt, file }: PipelineContext): Promise<PipelineResult> {
+  async execute({ prompt, file }: Partial<TaskData>): Promise<PipelineResult> {
     const hasText = !!prompt?.trim();
     const hasImage = !!file;
-
     if (!hasText && !hasImage) return {};
 
-    await this.runPhase("initiator", 3000);
-    await this.deps.animateTransfer("e1", 2000);
-
-    const result = await this.runUniversalPhase(
-      hasText,
-      hasImage,
-      prompt,
+    const context: PipelineContext = {
+      prompt: prompt || "",
       file,
+      hasFile: hasImage,
+      path: [],
+      contributions: [],
+      wasParallel: false,
+    };
+
+    let currentAgent: AgentId = "initiator";
+    await this.runAgent(currentAgent);
+    context.path.push(this.deps.getName(currentAgent));
+
+    while (currentAgent !== "synthesizer") {
+      const nextAgents = this.deps.decide(currentAgent, context);
+
+      if (nextAgents.length === 1) {
+        const next = nextAgents[0];
+        this.addContribution(currentAgent, context, next);
+
+        await this.animateEdge(currentAgent, next);
+        currentAgent = next;
+
+        if (currentAgent !== "synthesizer") {
+          await this.runAgent(currentAgent);
+          context.path.push(this.deps.getName(currentAgent));
+        }
+      } else {
+        context.wasParallel = true;
+
+        this.addContribution(currentAgent, context, "validator");
+
+        await this.animateEdgesFrom(currentAgent, nextAgents);
+        await this.runAgentsParallel(nextAgents, context);
+
+        for (const id of nextAgents) {
+          this.addContribution(id, context, "validator");
+        }
+
+        await this.animateEdgesTo(nextAgents, "validator");
+        currentAgent = "validator";
+        await this.runAgent(currentAgent);
+        context.path.push(this.deps.getName(currentAgent));
+      }
+    }
+
+    await this.runAgent("synthesizer");
+    context.path.push(this.deps.getName(currentAgent));
+    this.addContribution("synthesizer", context);
+
+    return this.buildResult(context);
+  }
+
+  private async runAgent(id: AgentId): Promise<void> {
+    this.deps.updateNode(id, { status: "working", progress: 0 });
+    await simulateProgress(
+      (p) => this.deps.onProgress(id, p),
+      Math.random() * 2000 + 3000,
+    );
+    await delay(800);
+    this.deps.updateNode(id, { status: "done" });
+  }
+
+  private addContribution(
+    id: AgentId,
+    context: PipelineContext,
+    nextAgent?: AgentId,
+  ): void {
+    const contribution = this.deps.getContribution(id, nextAgent);
+    context.contributions.push({ agent: id, text: contribution });
+  }
+
+  private async runAgentsParallel(
+    agentIds: AgentId[],
+    context: PipelineContext,
+  ): Promise<void> {
+    await delay(200);
+    await Promise.all(agentIds.map((id) => this.runAgent(id)));
+    const group = agentIds.map((id) => this.deps.getName(id)).join(", ");
+    context.path.push(`[${group}]`);
+  }
+
+  private async animateEdge(from: AgentId, to: AgentId): Promise<void> {
+    this.deps.updateNode(to, { status: "waiting" });
+    const edgeId = `e-${from}-${to}`;
+    await this.deps.animateTransfer(edgeId, 1500);
+  }
+
+  private async animateEdgesFrom(
+    from: AgentId,
+    toIds: AgentId[],
+  ): Promise<void> {
+    await Promise.all(toIds.map((to) => this.animateEdge(from, to)));
+  }
+
+  private async animateEdgesTo(fromIds: AgentId[], to: AgentId): Promise<void> {
+    await Promise.all(fromIds.map((id) => this.animateEdge(id, to)));
+  }
+
+  private buildResult(context: PipelineContext): PipelineResult {
+    const pathStr = context.path.join(" → ");
+    const contributionsStr = context.contributions.map(
+      (c) => `${this.deps.getName(c.agent)}: ${c.text}`,
     );
 
-    await this.deps.animateTransfer("e2", 2000);
-    await this.runPhase("synthesizer");
+    const summary = context.wasParallel
+      ? "Complex work with parallels."
+      : context.path.length > 4
+        ? "Deep searching with validation."
+        : "Fast work.";
 
-    return result;
-  }
-
-  private async runPhase(nodeId: string, initialDelay = 0): Promise<void> {
-    if (initialDelay) await delay(initialDelay);
-
-    this.deps.updateNode(nodeId, { status: "working", progress: 0 });
-    await simulateProgress((p) => this.deps.onProgress(nodeId, p));
-    await delay(200);
-    this.deps.updateNode(nodeId, { status: "done" });
-  }
-
-  private async runUniversalPhase(
-    hasText: boolean,
-    hasImage: boolean,
-    prompt?: string,
-    file?: File,
-  ): Promise<PipelineResult> {
-    this.deps.updateNode("universal", { status: "working", progress: 0 });
-
-    let textProgress = 0;
-    let imageProgress = 0;
-    let lastProgress = 0;
-
-    const updateProgress = () => {
-      let total = 0;
-      let count = 0;
-      if (hasText) {
-        total += textProgress;
-        count++;
-      }
-      if (hasImage) {
-        total += imageProgress;
-        count++;
-      }
-
-      const avg = Math.round(count ? total / count : 0);
-      if (avg !== lastProgress) {
-        lastProgress = avg;
-        this.deps.onProgress("universal", avg);
-      }
+    return {
+      summary: summary,
+      text: context.prompt,
+      path: pathStr,
+      contributions: contributionsStr,
     };
-
-    const promises: Promise<string>[] = [];
-
-    if (hasText) {
-      promises.push(
-        this.textProcessor.processWithProgress(prompt!, (p) => {
-          textProgress = p;
-          updateProgress();
-        }),
-      );
-    }
-
-    if (hasImage && file) {
-      promises.push(
-        this.imageProcessor.processWithProgress(file, (p) => {
-          imageProgress = p;
-          updateProgress();
-        }),
-      );
-    }
-
-    const results = await Promise.allSettled(promises);
-
-    const getResult = (index: number): string | undefined => {
-      const r = results[index];
-      return r?.status === "fulfilled" ? r.value : undefined;
-    };
-
-    const textResult = hasText ? getResult(0) : undefined;
-    const imageResult = hasImage
-      ? getResult(hasText ? 1 : 0)
-      : undefined;
-
-    await delay(200);
-    this.deps.updateNode("universal", { status: "done" });
-
-    return { text: textResult, image: imageResult };
   }
 }
